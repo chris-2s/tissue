@@ -71,7 +71,19 @@ def test_deepl_rejects_mismatched_translation_count(monkeypatch):
         provider.translate_texts(['タイトル', '紹介'], 'zh-CN')
 
 
-def test_deeplx_translates_each_text_with_the_configured_full_url(monkeypatch):
+@pytest.mark.parametrize(('target_language', 'expected_target_lang'), [
+    ('zh-CN', 'zh-Hans'),
+    ('ZH', 'zh-Hans'),
+    ('ZH-HANS', 'zh-Hans'),
+    ('zh-TW', 'ZH-HANT'),
+    ('ZH-HANT', 'ZH-HANT'),
+    ('en-US', 'EN-US'),
+    ('ja-JP', 'JA'),
+    ('DE', 'DE'),
+])
+def test_deeplx_translates_each_text_with_the_configured_full_url(
+    monkeypatch, target_language, expected_target_lang,
+):
     calls: list[tuple[str, dict]] = []
     responses = iter([
         FakeResponse({'code': 200, 'data': '标题'}),
@@ -87,7 +99,7 @@ def test_deeplx_translates_each_text_with_the_configured_full_url(monkeypatch):
 
     provider = DeepLXTranslatorProvider({'url': 'https://example.com/deepl'})
 
-    assert provider.translate_texts(['タイトル', '紹介'], 'zh-TW') == ['标题', '简介']
+    assert provider.translate_texts(['タイトル', '紹介'], target_language) == ['标题', '简介']
     assert calls == [
         (
             'https://example.com/deepl',
@@ -95,7 +107,7 @@ def test_deeplx_translates_each_text_with_the_configured_full_url(monkeypatch):
                 'json': {
                     'text': 'タイトル',
                     'source_lang': 'JA',
-                    'target_lang': 'ZH-HANT',
+                    'target_lang': expected_target_lang,
                 },
                 'timeout': 15,
             },
@@ -106,7 +118,7 @@ def test_deeplx_translates_each_text_with_the_configured_full_url(monkeypatch):
                 'json': {
                     'text': '紹介',
                     'source_lang': 'JA',
-                    'target_lang': 'ZH-HANT',
+                    'target_lang': expected_target_lang,
                 },
                 'timeout': 15,
             },

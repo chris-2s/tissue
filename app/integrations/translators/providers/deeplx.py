@@ -11,6 +11,18 @@ class DeepLXTranslatorProvider(TranslatorProvider):
     key = 'deeplx'
     label = 'DeepLX'
 
+    @staticmethod
+    def normalize_target_language(target_language: str) -> str:
+        language = target_language.strip().replace('_', '-').upper()
+        mapping = {
+            'ZH': 'zh-Hans',
+            'ZH-CN': 'zh-Hans',
+            'ZH-HANS': 'zh-Hans',
+            'ZH-TW': 'ZH-HANT',
+            'JA-JP': 'JA',
+        }
+        return mapping.get(language, language)
+
     def translate_texts(self, texts: list[str], target_language: str) -> list[str]:
         if not texts:
             return []
@@ -19,6 +31,7 @@ class DeepLXTranslatorProvider(TranslatorProvider):
         if not url:
             raise BizException('DeepLX 接口地址未配置', error_code=ErrorCode.REQUEST_FAILED)
 
+        target_lang = self.normalize_target_language(target_language)
         translated_texts: list[str] = []
         for text in texts:
             response = requests.post(
@@ -26,7 +39,7 @@ class DeepLXTranslatorProvider(TranslatorProvider):
                 json={
                     'text': text,
                     'source_lang': 'JA',
-                    'target_lang': self.normalize_target_language(target_language),
+                    'target_lang': target_lang,
                 },
                 timeout=Setting().crawler.timeout,
             )
